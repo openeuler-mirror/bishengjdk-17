@@ -1291,7 +1291,12 @@ public final class String
             return encodeUTF8_UTF16SlowPath(val, doReplace);
         }
 
-        byte[] dst = new byte[len * 3 + 16]; // to avoid overruns on some special cases
+        // The intrinsic requires 16 bytes of padding for vector stores.
+        long allocLen = (long) len * 3 + 16;
+        if (allocLen > (long) Integer.MAX_VALUE) {
+            return encodeUTF8_UTF16SlowPath(val, doReplace);
+        }
+        byte[] dst = new byte[(int) allocLen];
         // 1 attempt to intrinsic solution. If failed -> use std java method
         int ret = StringCoding.implEncodeUtf8fromUtf16(val, 0, dst, 0, len);
 
